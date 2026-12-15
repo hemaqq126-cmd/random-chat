@@ -15,14 +15,15 @@
 //   bye                    -> "I am leaving"
 //
 // Country matching is a preference, never a guarantee:
-//   - a user who picked a country only claims, and only accepts, the same
-//     country, until widenMs passes and they widen to anyone;
-//   - "any" behaves exactly like the plain version: claim and accept anyone.
+//   - a user whose country was detected only claims, and only accepts, the
+//     same country, until widenMs passes and they widen to anyone;
+//   - a user with no detected country behaves like the plain version: claim
+//     and accept anyone.
 
 export function makeChat(deps) {
   const {
     sb, sid,
-    getCountry = () => 'any',
+    getCountry = () => null,   // detected ISO country code, or null if unknown
     onState = () => {},
     onMessage = () => {},
     onNotice = () => {},
@@ -86,7 +87,7 @@ export function makeChat(deps) {
       .filter((k) => k && k !== sid)
       .map((k) => {
         const meta = (st[k] && st[k][0]) || {};
-        return { sid: k, c: typeof meta.c === 'string' ? meta.c : 'any' };
+        return { sid: k, c: typeof meta.c === 'string' && meta.c ? meta.c : null };
       });
   }
 
@@ -113,7 +114,7 @@ export function makeChat(deps) {
       if (payload.to === sid && payload.rid) enterRoom(payload.rid, 'a', payload.from || null, payload.c || null, myToken);
     });
     ch.subscribe((status) => {
-      if (status === 'SUBSCRIBED') { try { ch.track({ t: now(), c: my }); } catch (e) {} }
+      if (status === 'SUBSCRIBED') { try { ch.track({ t: now(), c: my || '' }); } catch (e) {} }
     });
 
     // Keep looking while we wait: a smaller session id may arrive after us,
@@ -125,7 +126,7 @@ export function makeChat(deps) {
 
     // Picking a country is a preference, not a promise: after a while we look
     // for anyone rather than leaving the person waiting.
-    if (my !== 'any') {
+    if (my) {
       addTimer(() => {
         if (token !== myToken || state !== 'searching') return;
         widened = true;
@@ -140,7 +141,7 @@ export function makeChat(deps) {
     if (claimInFlight) return;
     const my = getCountry();
     let cands = waitingPeers();
-    if (my !== 'any' && !widened) cands = cands.filter((p) => p.c === my);
+    if (my && !widened) cands = cands.filter((p) => p.c === my);
     cands = cands.filter((p) => p.sid > sid);   // deterministic tie-break
     if (!cands.length) return;
     const target = cands[Math.floor(Math.random() * cands.length)];
@@ -154,8 +155,8 @@ export function makeChat(deps) {
   function acceptClaim(fromSid, fromCountry, myToken) {
     if (state !== 'searching' || accepted || !fromSid || fromSid === sid) return;
     const my = getCountry();
-    const theirs = fromCountry || 'any';
-    const compatible = my === 'any' || widened || theirs === my;
+    const theirs = fromCountry || null;
+    const compatible = !my || widened || theirs === my;
     if (!compatible) return;   // they are not from the country I asked for yet
     accepted = true;
     const rid = newId(22);
@@ -169,7 +170,7 @@ export function makeChat(deps) {
     if (token !== myToken) return;
     roomId = rid;
     partnerSid = partner;
-    partnerCountry = theirCountry || 'any';
+    partnerCountry = theirCountry || null;
     partnerSeen = false;
     if (pollId) { clearInterval(pollId); pollId = null; }
     if (lobbyCh) { try { sb.removeChannel(lobbyCh); } catch (e) {} lobbyCh = null; }
@@ -180,7 +181,9 @@ export function makeChat(deps) {
     roomCh = ch;
 
     ch.on('broadcast', { event: 'msg' }, ({ payload }) => {
-      if (payload && typeof payload.t === 'string') onMessage({ mine: false, text: payload.t });
+      if (!payload || typeof payload.t !== 'string') return;
+      const ts = typeof payload.ts === 'number' ? payload.ts : now();
+      onMessage({ mine: false, text: payload.t, ts });
     });
     ch.on('broadcast', { event: 'bye' }, () => { if (state === 'chatting') endChat('left'); });
     ch.on('presence', { event: 'sync' }, () => {
@@ -192,7 +195,7 @@ export function makeChat(deps) {
       else if (partnerSeen && state === 'chatting') endChat('left');
     });
     ch.subscribe((status) => {
-      if (status === 'SUBSCRIBED') { try { ch.track({ t: now(), c: getCountry() }); } catch (e) {} }
+      if (status === 'SUBSCRIBED') { try { ch.track({ t: now(), c: getCountry() || '' }); } catch (e) {} }
     });
 
     setState('chatting');
@@ -212,7 +215,7 @@ export function makeChat(deps) {
     const t = String(text || '').trim().slice(0, 1000);
     if (!t || !roomCh || state !== 'chatting') return false;
     try {
-      await roomCh.send({ type: 'broadcast', event: 'msg', payload: { t } });
+      await roomCh.send({ type: 'broadcast', event: 'msg', payload: { t, ts: now() } });
       return true;
     } catch (e) {
       onNotice('sendfail');

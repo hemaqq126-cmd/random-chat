@@ -51,6 +51,8 @@
   main{flex:1;display:flex;flex-direction:column;min-height:0}
   .screen{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:8px 22px 26px}
   .screen[hidden]{display:none}
+  #s-idle{justify-content:space-between;gap:18px;padding:clamp(6px,3.5vh,30px) 22px 24px;overflow-y:auto}
+  .idle-main{display:flex;flex-direction:column;gap:18px;align-items:stretch}
 
   h1{margin:0;font-size:clamp(34px,10.5vw,42px);line-height:1.16;font-weight:800;letter-spacing:-.5px}
   h1 em{display:block;font-style:normal;color:var(--accent)}
@@ -72,7 +74,19 @@
     background:transparent;color:var(--muted);border:1px solid var(--line);
   }
 
-  .feats{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:11px}
+  .feats{
+    list-style:none;margin:0;padding:16px 0 0;display:flex;flex-direction:column;gap:11px;
+    border-top:1px solid var(--line);
+  }
+  @media (max-height:720px){
+    #s-idle{gap:14px;padding-top:4px}
+    .idle-main{gap:14px}
+    h1{font-size:clamp(28px,9vw,34px)}
+    .lede{font-size:15.5px;line-height:1.7}
+    .cta{min-height:54px}
+    .feats{padding-top:12px;gap:9px}
+    .feats li{font-size:14px}
+  }
   .feats li{display:flex;align-items:center;gap:11px;color:var(--soft);font-size:14.5px}
   .feats svg{width:19px;height:19px;flex:0 0 19px;color:var(--accent);opacity:.9}
 
@@ -116,6 +130,7 @@
   .openers{padding:2px 14px 10px;display:flex;flex-direction:column;gap:9px}
   .openers[hidden]{display:none}
   .openers .q{color:var(--muted);font-size:13px;text-align:center}
+  .openers .games-q{margin-top:2px}
   .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
   .chip{
     padding:9px 14px;border-radius:999px;background:transparent;border:1px solid var(--line);
@@ -160,6 +175,7 @@
 
   <main>
     <section class="screen" id="s-idle">
+      <div class="idle-main">
       <h1>غريبين.<em>شات واحد.</em></h1>
       <p class="lede">اضغط ابدأ، وهتلاقيك بتتكلم مع حد جديد من أي حتة. من غير حساب، من غير بروفايل، ومفيش رسالة بتتخزن.</p>
       <button class="cta" id="btn-start">
@@ -167,6 +183,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg>
       </button>
       <p class="legal">+18. البلد بتتحدد من عنوان الـIP.</p>
+      </div>
       <ul class="feats">
         <li>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.5 9.5 0 0 1-3.2-.6L3 21l1.7-4.6A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/></svg>
@@ -204,6 +221,11 @@
           <button type="button" class="chip">إيه أكتر حاجة ضحكتك النهاردة؟</button>
           <button type="button" class="chip">الجو عندك عامل إيه؟</button>
           <button type="button" class="chip">بتعمل إيه دلوقتي؟</button>
+        </div>
+        <div class="q games-q">أو العبوا لعبة</div>
+        <div class="chips" id="games">
+          <button type="button" class="chip" data-say="نلعب ده ولا ده؟ أنا هسأل وانت تختار، وبعدين دورك تسألني. بحر ولا جبل؟">ده ولا ده</button>
+          <button type="button" class="chip" data-say="نلعب عشرين سؤال؟ أنا فكرت في حاجة، اسألني ٢٠ سؤال بـأه أو لأ وتحاول تعرفها. يلا اسأل.">عشرين سؤال</button>
         </div>
       </div>
       <form class="composer" id="sendform" autocomplete="off">
@@ -422,6 +444,18 @@ $('chips').addEventListener('click', (ev) => {
   if (!b) return;
   inputEl.value = b.textContent.trim();
   inputEl.focus();
+});
+
+async function sendNow(text) {
+  if (!guard() || !text) return;
+  const ok = await chat.send(text);
+  if (ok) addBubble({ mine: true, text, ts: Date.now() });
+}
+
+$('games').addEventListener('click', (ev) => {
+  const b = ev.target.closest('.chip');
+  if (!b) return;
+  sendNow(b.dataset.say || '');
 });
 
 $('btn-start').addEventListener('click', begin);

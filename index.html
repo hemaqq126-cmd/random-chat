@@ -47,6 +47,13 @@
   button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line);font-weight:600;padding:12px 18px}
   button.small{padding:10px 14px;font-size:14px;border-radius:11px;min-width:0}
   button:disabled{opacity:.5;cursor:default}
+  .picker{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:420px}
+  .chip{
+    font:inherit;font-size:14px;font-weight:600;padding:9px 14px;border-radius:999px;
+    background:transparent;color:var(--dim);border:1px solid var(--line);
+  }
+  .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
   .spinner{
     width:44px;height:44px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);
     animation:spin .9s linear infinite;
@@ -92,6 +99,19 @@
   <section class="screen" id="s-idle">
     <h1>اتكلم مع حد متعرفهوش</h1>
     <p class="dim">اضغط الزرار وهنوصلك بواحد غريب. لو مش عاجبك، سيب ونجيبلك غيره.</p>
+
+    <div class="picker">
+      <span class="tiny dim">عايز حد من فين؟</span>
+      <div class="chips" id="chips" role="group" aria-label="اختيار البلد">
+        <button type="button" class="chip" data-c="any" aria-pressed="true">أي حد</button>
+        <button type="button" class="chip" data-c="eg" aria-pressed="false">مصر</button>
+        <button type="button" class="chip" data-c="sa" aria-pressed="false">السعودية</button>
+        <button type="button" class="chip" data-c="ae" aria-pressed="false">الإمارات</button>
+        <button type="button" class="chip" data-c="us" aria-pressed="false">أمريكا</button>
+      </div>
+      <span class="tiny dim">البلد اللي بتختارها انت، ومش بنتأكد منها.</span>
+    </div>
+
     <button class="primary" id="btn-start">ابدأ الشات</button>
     <p class="tiny dim">من غير حساب ولا تسجيل، والرسايل مش بتتسجل. خد بالك: متديش بياناتك الشخصية لحد متعرفهوش.</p>
   </section>
@@ -99,13 +119,13 @@
   <section class="screen" id="s-wait" hidden>
     <div class="spinner" aria-hidden="true"></div>
     <h2>بندور على حد...</h2>
-    <p class="dim tiny">سيب الصفحة مفتوحة، أول ما حد يدخل هتلاقيه هنا.</p>
+    <p class="dim tiny" id="wait-note">سيب الصفحة مفتوحة، أول ما حد يدخل هتلاقيه هنا.</p>
     <button class="ghost" id="btn-cancel">إلغاء</button>
   </section>
 
   <section class="screen chat" id="s-chat" hidden>
     <div class="chatbar">
-      <span class="dim tiny">بتتكلم مع غريب</span>
+      <span class="dim tiny" id="partner-line">بتتكلم مع غريب</span>
       <span class="spacer"></span>
       <button class="ghost small" id="btn-skip">سيب وتكلم حد تاني</button>
     </div>
@@ -134,13 +154,25 @@ import { makeChat, newSessionId } from "./core.js";
 const SUPABASE_URL = "https://llgldtdpofheicedmcxy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_oKMD-toQOhK2SVZ6Pwb7HQ_KGjA4BHp";
 
+const COUNTRIES = {
+  any: 'أي حد',
+  eg: 'مصر',
+  sa: 'السعودية',
+  ae: 'الإمارات',
+  us: 'أمريكا',
+};
+
 const $ = (id) => document.getElementById(id);
 const screens = { idle: $('s-idle'), searching: $('s-wait'), chatting: $('s-chat'), ended: $('s-ended') };
 const msgsEl = $('msgs');
 const inputEl = $('msg');
 const statusEl = $('status');
 const connEl = $('conn');
+const waitNote = $('wait-note');
+const partnerLine = $('partner-line');
+const chipsEl = $('chips');
 
+let country = 'any';
 let chat = null;
 let ready = false;
 
@@ -166,8 +198,26 @@ function addSys(text) {
   msgsEl.scrollTop = msgsEl.scrollHeight;
 }
 
+function setWaitNote() {
+  if (country === 'any') {
+    waitNote.textContent = 'سيب الصفحة مفتوحة، أول ما حد يدخل هتلاقيه هنا.';
+  } else {
+    waitNote.textContent = 'بندور على حد من ' + COUNTRIES[country] + '… لو مفيش حد، هنجيبلك أي حد تاني بعد شوية.';
+  }
+}
+
+function setPartnerLine() {
+  const c = chat && chat.getPartnerCountry ? chat.getPartnerCountry() : null;
+  if (c && c !== 'any' && COUNTRIES[c]) {
+    partnerLine.textContent = 'بتتكلم مع غريب · من ' + COUNTRIES[c];
+  } else {
+    partnerLine.textContent = 'بتتكلم مع غريب';
+  }
+}
+
 function onState(s) {
-  if (s === 'searching' || s === 'idle') { msgsEl.innerHTML = ''; }
+  if (s === 'searching' || s === 'idle') { msgsEl.innerHTML = ''; setWaitNote(); }
+  if (s === 'chatting') setPartnerLine();
   show(s);
 }
 
@@ -177,6 +227,9 @@ const NOTES = {
   gone: () => { $('ended-title').textContent = 'الشات ده خلص'; $('ended-sub').textContent = 'جرب تدور على حد تاني.'; },
   net: () => { $('ended-title').textContent = 'النت قطع'; $('ended-sub').textContent = 'جرب تاني بعد شوية.'; },
   sendfail: () => addSys('الرسالة مبعتتش، جرب تاني.'),
+  widened: () => {
+    waitNote.textContent = 'مفيش حد من ' + COUNTRIES[country] + ' دلوقتي، بندور على أي حد.';
+  },
 };
 
 function onNotice(kind) {
@@ -187,7 +240,11 @@ function onNotice(kind) {
 function boot() {
   try {
     const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
-    chat = makeChat({ sb, sid: newSessionId(), onState, onMessage: addBubble, onNotice });
+    chat = makeChat({
+      sb, sid: newSessionId(),
+      getCountry: () => country,
+      onState, onMessage: addBubble, onNotice,
+    });
     ready = true;
   } catch (e) {
     statusEl.textContent = 'مش قادر أوصل للسيرفر';
@@ -198,6 +255,16 @@ function guard() {
   if (!ready) { statusEl.textContent = 'مش قادر أوصل للسيرفر'; return false; }
   return true;
 }
+
+chipsEl.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('.chip');
+  if (!btn) return;
+  country = btn.dataset.c || 'any';
+  for (const c of chipsEl.querySelectorAll('.chip')) {
+    c.setAttribute('aria-pressed', c === btn ? 'true' : 'false');
+  }
+  setWaitNote();
+});
 
 $('btn-start').addEventListener('click', () => { if (guard()) chat.start(); });
 $('btn-again').addEventListener('click', () => { if (guard()) chat.start(); });

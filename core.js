@@ -228,8 +228,26 @@ export function makeChat(deps) {
     setState('idle');
   }
 
+  // A passive presence channel used only to count how many people have the
+  // page open right now. It never takes part in matching.
+  function watchOnline(cb) {
+    let ch = null;
+    try {
+      ch = sb.channel('site', { config: { presence: { key: sid } } });
+      ch.on('presence', { event: 'sync' }, () => {
+        let n = 0;
+        try { n = Object.keys(ch.presenceState() || {}).length; } catch (e) {}
+        cb(n);
+      });
+      ch.subscribe((status) => {
+        if (status === 'SUBSCRIBED') { try { ch.track({ t: now() }); } catch (e) {} }
+      });
+    } catch (e) {}
+    return () => { if (ch) { try { sb.removeChannel(ch); } catch (e) {} } };
+  }
+
   return {
-    start, send, stop, endChat,
+    start, send, stop, endChat, watchOnline,
     getState: () => state,
     getRoom: () => roomId,
     getPartner: () => partnerSid,

@@ -27,6 +27,7 @@ export function makeChat(deps) {
     onState = () => {},
     onMessage = () => {},
     onNotice = () => {},
+    onTyping = () => {},
     claimWaitMs = 1600,
     pollMs = 1200,
     ghostMs = 15000,
@@ -46,6 +47,7 @@ export function makeChat(deps) {
   let pollId = null;
   let timers = new Set();
   let token = 0;
+  let lastTypingSent = 0;
 
   const now = () => Date.now();
   const setState = (s) => { state = s; onState(s); };
@@ -186,6 +188,7 @@ export function makeChat(deps) {
       onMessage({ mine: false, text: payload.t, ts });
     });
     ch.on('broadcast', { event: 'bye' }, () => { if (state === 'chatting') endChat('left'); });
+    ch.on('broadcast', { event: 'typing' }, () => { if (state === 'chatting') onTyping(); });
     ch.on('presence', { event: 'sync' }, () => {
       let st = {};
       try { st = ch.presenceState() || {}; } catch (e) {}
@@ -223,6 +226,16 @@ export function makeChat(deps) {
     }
   }
 
+  // Throttled "I am typing" ping on the same room channel. Fire and forget:
+  // it carries no text and nothing is stored.
+  function notifyTyping() {
+    if (!roomCh || state !== 'chatting') return;
+    const t = now();
+    if (t - lastTypingSent < 1200) return;
+    lastTypingSent = t;
+    try { roomCh.send({ type: 'broadcast', event: 'typing', payload: {} }); } catch (e) {}
+  }
+
   async function stop() {
     teardown();
     setState('idle');
@@ -247,7 +260,7 @@ export function makeChat(deps) {
   }
 
   return {
-    start, send, stop, endChat, watchOnline,
+    start, send, stop, endChat, watchOnline, notifyTyping,
     getState: () => state,
     getRoom: () => roomId,
     getPartner: () => partnerSid,

@@ -112,12 +112,27 @@
     font-size:14px;font-weight:700;color:var(--text);
   }
   .pill .flag{font-size:15px;line-height:1}
+  .typing{
+    margin-inline-start:auto;color:var(--muted);font-size:12.5px;
+    display:inline-flex;align-items:center;gap:5px;
+  }
+  .typing[hidden]{display:none}
+  .typing b{display:inline-flex;gap:3px}
+  .typing b i{width:4px;height:4px;border-radius:50%;background:var(--muted);animation:tdot 1s ease-in-out infinite}
+  .typing b i:nth-child(2){animation-delay:.15s}
+  .typing b i:nth-child(3){animation-delay:.3s}
+  @keyframes tdot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
   .safety{
     padding:8px 16px 9px;text-align:center;color:var(--muted);font-size:12.5px;
     border-bottom:1px solid rgba(46,40,35,.7);background:rgba(26,23,20,.5);
   }
   .msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px 8px;display:flex;flex-direction:column;gap:9px}
-  .row{display:flex;width:100%}
+  .row{display:flex;width:100%;animation:rise .15s ease-out both}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){
+    .row,.pulse i,.typing b i{animation:none!important}
+    *{transition:none!important}
+  }
   .row.mine{justify-content:flex-start}
   .row.theirs{justify-content:flex-end}
   .b{max-width:80%;padding:10px 14px 6px;border-radius:18px;display:flex;flex-direction:column;gap:2px}
@@ -203,7 +218,8 @@
     <section class="screen wait" id="s-wait" hidden>
       <div class="pulse" aria-hidden="true"><i></i><i></i><i></i></div>
       <h2>بندور على حد…</h2>
-      <p class="hint" id="wait-note">سيب الصفحة مفتوحة، أول ما حد يدخل هتلاقيه هنا.</p>
+      <p class="hint" id="wait-note">بندور على حد زيك…</p>
+      <p class="hint" id="wait-extra" hidden>ممكن نطول شوية. استنى أو اطلع براحتك.</p>
       <button class="ghost" id="btn-cancel">إلغاء</button>
     </section>
 
@@ -211,6 +227,7 @@
       <div class="chatbar">
         <span class="who">بتتكلم مع</span>
         <span class="pill"><span class="flag" id="p-flag"></span><span id="p-country">غريب</span></span>
+        <span class="typing" id="typing" hidden>بيكتب…<b><i></i><i></i><i></i></b></span>
       </div>
       <div class="safety">خليك لطيف، وسيب بياناتك الشخصية لنفسك.</div>
       <div class="msgs" id="msgs"></div>
@@ -249,7 +266,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 // Bump this on every deploy so a browser never runs a cached copy of core.js.
-const BUILD = 'b7';
+const BUILD = 'b8';
 const { makeChat, newSessionId } = await import('./core.js?v=' + BUILD);
 
 // Only a public key is here: there is nothing to protect, because nothing is
@@ -272,6 +289,8 @@ const inputEl = $('msg');
 const liveEl = $('live');
 const liveN = $('live-n');
 const waitNote = $('wait-note');
+const waitExtra = $('wait-extra');
+const typingEl = $('typing');
 const openersEl = $('openers');
 const pFlag = $('p-flag');
 const pCountry = $('p-country');
@@ -353,6 +372,7 @@ function addBubble({ mine, text, ts }) {
   msgsEl.appendChild(row);
   msgsEl.scrollTop = msgsEl.scrollHeight;
   openersEl.hidden = true;
+  hideTyping();
 }
 
 function addSys(text) {
@@ -363,10 +383,41 @@ function addSys(text) {
   msgsEl.scrollTop = msgsEl.scrollHeight;
 }
 
-function setWaitNote() {
-  waitNote.textContent = myCountry
-    ? 'بندور على حد من نفس البلد… لو مفيش حد، هنجيبلك أي حد تاني بعد شوية.'
-    : 'سيب الصفحة مفتوحة، أول ما حد يدخل هتلاقيه هنا.';
+const WAIT_LINES = ['بندور على حد زيك…', 'لسه شوية…', 'أول ما حد يبقى فاضي هنوصلك بيه.'];
+let waitTick = null;
+let waitExtraTimer = null;
+let widened = false;
+
+function beginWaitUI() {
+  endWaitUI();
+  widened = false;
+  let i = 0;
+  waitNote.textContent = WAIT_LINES[0];
+  waitExtra.hidden = true;
+  waitTick = setInterval(() => {
+    if (widened) return;
+    i = (i + 1) % WAIT_LINES.length;
+    waitNote.textContent = WAIT_LINES[i];
+  }, 3000);
+  waitExtraTimer = setTimeout(() => { waitExtra.hidden = false; }, 15000);
+}
+
+function endWaitUI() {
+  if (waitTick) { clearInterval(waitTick); waitTick = null; }
+  if (waitExtraTimer) { clearTimeout(waitExtraTimer); waitExtraTimer = null; }
+}
+
+let typingTimer = null;
+
+function showTyping() {
+  typingEl.hidden = false;
+  if (typingTimer) clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => { typingEl.hidden = true; typingTimer = null; }, 3000);
+}
+
+function hideTyping() {
+  typingEl.hidden = true;
+  if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
 }
 
 function setPartner() {
@@ -377,15 +428,16 @@ function setPartner() {
 }
 
 function onState(s) {
-  if (s === 'searching' || s === 'idle') {
-    msgsEl.innerHTML = '';
-    setWaitNote();
-  }
+  if (s === 'searching') { msgsEl.innerHTML = ''; beginWaitUI(); }
+  if (s === 'idle') { msgsEl.innerHTML = ''; endWaitUI(); }
   if (s === 'chatting') {
     msgsEl.innerHTML = '';
+    endWaitUI();
+    hideTyping();
     openersEl.hidden = false;
     setPartner();
   }
+  if (s === 'ended') { endWaitUI(); hideTyping(); }
   show(s);
 }
 
@@ -395,7 +447,10 @@ const NOTES = {
   gone: () => { $('ended-title').textContent = 'الشات ده خلص'; $('ended-sub').textContent = 'جرب تدور على حد تاني.'; },
   net: () => { $('ended-title').textContent = 'النت قطع'; $('ended-sub').textContent = 'جرب تاني بعد شوية.'; },
   sendfail: () => addSys('الرسالة مبعتتش، جرب تاني.'),
-  widened: () => { waitNote.textContent = 'مفيش حد من نفس البلد دلوقتي، بندور على أي حد.'; },
+  widened: () => {
+    widened = true;
+    waitNote.textContent = 'مفيش حد من نفس البلد دلوقتي، بندور على أي حد.';
+  },
 };
 
 function onNotice(kind) {
@@ -409,7 +464,7 @@ function boot() {
     chat = makeChat({
       sb, sid: newSessionId(),
       getCountry: () => myCountry,
-      onState, onMessage: addBubble, onNotice,
+      onState, onMessage: addBubble, onNotice, onTyping: showTyping,
     });
     ready = true;
     chat.watchOnline((n) => {
@@ -471,6 +526,8 @@ $('sendform').addEventListener('submit', async (ev) => {
   if (ok) addBubble({ mine: true, text: v.trim(), ts: Date.now() });
   else inputEl.value = v;
 });
+
+inputEl.addEventListener('input', () => { if (chat) chat.notifyTyping(); });
 
 show('idle');
 boot();

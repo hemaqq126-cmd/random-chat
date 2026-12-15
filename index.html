@@ -209,7 +209,8 @@ $('sendform').addEventListener('submit', async (ev) => {
   const v = inputEl.value;
   inputEl.value = '';
   const ok = await chat.send(v);
-  if (!ok) inputEl.value = v;
+  if (ok) addBubble({ mine: true, text: v.trim() });
+  else inputEl.value = v;
 });
 
 show('idle');

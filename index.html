@@ -225,7 +225,10 @@
 
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
-import { makeChat, newSessionId } from "./core.js";
+
+// Bump this on every deploy so a browser never runs a cached copy of core.js.
+const BUILD = 'b7';
+const { makeChat, newSessionId } = await import('./core.js?v=' + BUILD);
 
 // Only a public key is here: there is nothing to protect, because nothing is
 // stored. Pairing is a presence channel and messages are broadcast events.

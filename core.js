@@ -28,7 +28,7 @@ export function makeChat(deps) {
     onTyping = () => {},
     claimWaitMs = 1600,
     pollMs = 1200,
-    ghostMs = 15000,
+    ghostMs = 7000,
   } = deps;
 
   let state = 'idle';        // idle | searching | chatting | ended
@@ -38,6 +38,7 @@ export function makeChat(deps) {
   let partnerSid = null;
   let partnerCountry = null;
   let partnerSeen = false;
+  let roomOpenedAt = 0;
   let accepted = false;
   let claimInFlight = null;
   let pollId = null;
@@ -167,6 +168,7 @@ export function makeChat(deps) {
     partnerSid = partner;
     partnerCountry = theirCountry || null;
     partnerSeen = false;
+    roomOpenedAt = now();
     if (pollId) { clearInterval(pollId); pollId = null; }
     if (lobbyCh) { try { sb.removeChannel(lobbyCh); } catch (e) {} lobbyCh = null; }
 
@@ -177,6 +179,7 @@ export function makeChat(deps) {
 
     ch.on('broadcast', { event: 'msg' }, ({ payload }) => {
       if (!payload || typeof payload.t !== 'string') return;
+      partnerSeen = true;   // a message proves they are there, even if presence is slow
       const ts = typeof payload.ts === 'number' ? payload.ts : now();
       onMessage({ mine: false, text: payload.t, ts });
     });
@@ -188,7 +191,9 @@ export function makeChat(deps) {
       const others = Object.keys(st).filter((k) => k && k !== sid);
       const partnerHere = partnerSid ? !!st[partnerSid] : others.length > 0;
       if (partnerHere) partnerSeen = true;
-      else if (partnerSeen && state === 'chatting') endChat('left');
+      // A presence blip right after the room opens must not read as "they left":
+      // give the other side a moment to show up before trusting an empty room.
+      else if (partnerSeen && state === 'chatting' && now() - roomOpenedAt > 1200) endChat('left');
     });
     ch.subscribe((status) => {
       if (status === 'SUBSCRIBED') { try { ch.track({ t: now() }); } catch (e) {} }

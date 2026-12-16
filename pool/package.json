@@ -1,0 +1,10 @@
+{
+  "name": "random-chat-pool",
+  "private": true,
+  "type": "module",
+  "description": "three friendly sessions that keep the chat from looking empty",
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "ws": "8.18.0"
+  }
+}

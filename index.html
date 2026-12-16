@@ -35,6 +35,8 @@
     --live-bg:rgba(53,208,127,.1);
     --live-line:rgba(53,208,127,.25);
     --live-dot:#35d07f;
+    --time-on-mine:#5c4008;
+    --time-on-theirs:#a89e94;
   }
   /* Light follows the phone's setting, same warm palette turned up. */
   @media (prefers-color-scheme: light){
@@ -50,7 +52,7 @@
       --accent-ink:#241a06;
       --mine:#f6c65a;
       --theirs:#f1e6d6;
-      --accent-text:#8a5a00;
+      --accent-text:#7a4a00;
       --accent-hover:#f2b13a;
       --line-strong:#cbb9a1;
       --input-bg:#fffdf8;
@@ -61,6 +63,8 @@
       --live-bg:rgba(12,122,69,.09);
       --live-line:rgba(12,122,69,.25);
       --live-dot:#12a05a;
+      --time-on-mine:#5f4100;
+      --time-on-theirs:#655a4e;
     }
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -153,12 +157,13 @@
   .pill .flag{font-size:15px;line-height:1}
   .pill .emoji{font-size:15px;line-height:1}
   .typing{
-    margin-inline-start:auto;color:var(--muted);font-size:12.5px;
-    display:inline-flex;align-items:center;gap:5px;
+    align-self:flex-end;display:inline-flex;align-items:center;gap:6px;
+    padding:9px 13px;border-radius:18px;border-end-end-radius:6px;
+    background:var(--theirs);color:var(--soft);font-size:12.5px;line-height:1;
   }
   .typing[hidden]{display:none}
   .typing b{display:inline-flex;gap:3px}
-  .typing b i{width:4px;height:4px;border-radius:50%;background:var(--muted);animation:tdot 1s ease-in-out infinite}
+  .typing b i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.8;animation:tdot 1s ease-in-out infinite}
   .typing b i:nth-child(2){animation-delay:.15s}
   .typing b i:nth-child(3){animation-delay:.3s}
   @keyframes tdot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
@@ -179,7 +184,8 @@
   .row.mine .b{background:var(--mine);color:var(--accent-ink);border-end-start-radius:6px}
   .row.theirs .b{background:var(--theirs);color:var(--text);border-end-end-radius:6px}
   .txt{font-size:15.5px;line-height:1.62;white-space:pre-wrap;overflow-wrap:anywhere}
-  .time{font-size:10.5px;line-height:1.4;opacity:.55;align-self:flex-end;font-variant-numeric:tabular-nums}
+  .time{font-size:10.5px;line-height:1.4;align-self:flex-end;font-variant-numeric:tabular-nums;color:var(--time-on-mine)}
+  .row.theirs .time{color:var(--time-on-theirs)}
   .sys{align-self:center;color:var(--muted);font-size:12.5px;padding:2px 10px;text-align:center}
 
   .openers{padding:2px 14px 10px;display:flex;flex-direction:column;gap:9px}
@@ -269,10 +275,9 @@
       <div class="chatbar">
         <span class="who">بتتكلم مع</span>
         <span class="pill"><span class="emoji" id="p-emoji" aria-hidden="true"></span><span class="flag" id="p-flag"></span><span id="p-country">غريب</span></span>
-        <span class="typing" id="typing" hidden>بيكتب…<b><i></i><i></i><i></i></b></span>
       </div>
       <div class="safety">خليك لطيف، وسيب بياناتك الشخصية لنفسك.</div>
-      <div class="msgs" id="msgs"></div>
+      <div class="msgs" id="msgs"><span class="typing" id="typing" hidden>بيكتب…<b><i></i><i></i><i></i></b></span></div>
       <div class="openers" id="openers">
         <div class="q">محتاج تبدأ بإيه؟</div>
         <div class="chips" id="chips">
@@ -308,7 +313,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 // Bump this on every deploy so a browser never runs a cached copy of core.js.
-const BUILD = 'b11';
+const BUILD = 'b12';
 const { makeChat, newSessionId } = await import('./core.js?v=' + BUILD);
 
 // Only a public key is here: there is nothing to protect, because nothing is
@@ -429,6 +434,11 @@ function addBubble({ mine, text, ts }) {
   hideTyping();
 }
 
+// Empty the thread but keep the typing node, which lives inside it.
+function clearMsgs() {
+  for (const el of [...msgsEl.children]) if (el !== typingEl) el.remove();
+}
+
 function addSys(text) {
   const d = document.createElement('div');
   d.className = 'sys';
@@ -461,7 +471,9 @@ function endWaitUI() {
 let typingTimer = null;
 
 function showTyping() {
+  msgsEl.appendChild(typingEl);
   typingEl.hidden = false;
+  msgsEl.scrollTop = msgsEl.scrollHeight;
   if (typingTimer) clearTimeout(typingTimer);
   typingTimer = setTimeout(() => { typingEl.hidden = true; typingTimer = null; }, 3000);
 }
@@ -495,10 +507,10 @@ function tapFeedback() {
 }
 
 function onState(s) {
-  if (s === 'searching') { msgsEl.innerHTML = ''; beginWaitUI(); }
-  if (s === 'idle') { msgsEl.innerHTML = ''; endWaitUI(); }
+  if (s === 'searching') { clearMsgs(); beginWaitUI(); }
+  if (s === 'idle') { clearMsgs(); endWaitUI(); }
   if (s === 'chatting') {
-    msgsEl.innerHTML = '';
+    clearMsgs();
     endWaitUI();
     hideTyping();
     openersEl.hidden = false;

@@ -44,6 +44,11 @@ export function makeChat(deps) {
   let timers = new Set();
   let token = 0;
   let lastTypingSent = 0;
+  // A presence entry can outlive the person behind it for a moment: a phone
+  // that is put away, a frozen tab, a network that has not timed out yet.
+  // Claiming one of those goes nowhere, so a sid that does not answer is
+  // skipped for a while instead of eating every poll.
+  const claimMute = new Map();
 
   const now = () => Date.now();
   const setState = (s) => { state = s; onState(s); };
@@ -65,6 +70,7 @@ export function makeChat(deps) {
     accepted = false;
     claimInFlight = null;
     partnerSeen = false;
+    claimMute.clear();
     if (roomCh) {
       try { roomCh.send({ type: 'broadcast', event: 'bye', payload: {} }); } catch (e) {}
       try { sb.removeChannel(roomCh); } catch (e) {}
@@ -127,14 +133,20 @@ export function makeChat(deps) {
     if (state !== 'searching' || token !== myToken || !lobbyCh) return;
     if (claimInFlight) return;
     const my = getCountry();
-    const cands = waitingPeers().filter((p) => p.sid > sid);   // deterministic tie-break
+    const t = now();
+    const cands = waitingPeers().filter((p) => p.sid > sid && (claimMute.get(p.sid) || 0) < t);   // deterministic tie-break
     if (!cands.length) return;
     const target = cands[Math.floor(Math.random() * cands.length)];
     claimInFlight = target.sid;
     try {
       lobbyCh.send({ type: 'broadcast', event: 'claim', payload: { from: sid, to: target.sid, c: my } });
     } catch (e) {}
-    addTimer(() => { if (claimInFlight === target.sid) claimInFlight = null; }, claimWaitMs);
+    addTimer(() => {
+      if (claimInFlight !== target.sid) return;   // answered, we are already in a room
+      claimInFlight = null;
+      claimMute.set(target.sid, now() + 20000);   // no answer: do not claim it again for 20s
+      for (const [k, until] of claimMute) if (until < now()) claimMute.delete(k);
+    }, claimWaitMs);
   }
 
   function acceptClaim(fromSid, fromCountry, myToken) {

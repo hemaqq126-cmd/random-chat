@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <title>twostanger — غريبين. شات واحد.</title>
-<meta name="description" content="اضغط ابدأ وهتلاقي نفسك بتتكلم مع حد جديد من أي بلد. من غير حساب ولا بروفايل، والرسايل مش بتتسجل." />
+<meta name="description" content="اضغط ابدأ وهتلاقي نفسك بتتكلم مع حد جديد من أي بلد. من غير تسجيل ولا بروفايل، والرسايل مش بتتخزن." />
 <meta name="robots" content="index, follow" />
 <link rel="canonical" href="https://hemaqq126-cmd.github.io/random-chat/" />
 <!-- link preview: the same words a person sees on the page, no invented image -->
@@ -13,10 +13,10 @@
 <meta property="og:locale" content="ar_EG" />
 <meta property="og:url" content="https://hemaqq126-cmd.github.io/random-chat/" />
 <meta property="og:title" content="twostanger — غريبين. شات واحد." />
-<meta property="og:description" content="اضغط ابدأ وهتلاقي نفسك بتتكلم مع حد جديد من أي بلد. من غير حساب ولا بروفايل، والرسايل مش بتتسجل." />
+<meta property="og:description" content="اضغط ابدأ وهتلاقي نفسك بتتكلم مع حد جديد من أي بلد. من غير تسجيل ولا بروفايل، والرسايل مش بتتخزن." />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="twostanger — غريبين. شات واحد." />
-<meta name="twitter:description" content="اضغط ابدأ وهتلاقي نفسك بتتكلم مع حد جديد من أي بلد. من غير حساب ولا بروفايل، والرسايل مش بتتسجل." />
+<meta name="twitter:description" content="اضغط ابدأ وهتلاقي نفسك بتتكلم مع حد جديد من أي بلد. من غير تسجيل ولا بروفايل، والرسايل مش بتتخزن." />
 <meta name="theme-color" content="#100d0b" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#f4ece0" media="(prefers-color-scheme: light)" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -173,6 +173,13 @@
   /* chat */
   .screen--chat{padding:0;gap:0;justify-content:flex-start}
   .safety{margin:0;padding:0 var(--s6) var(--s3);color:var(--muted);font-size:var(--t-small);line-height:var(--lh-small);text-align:center}
+  .tools{display:flex;gap:var(--s2);justify-content:center;padding:0 var(--s6) var(--s3)}
+  .tool{
+    height:32px;padding:0 var(--s3);border-radius:999px;background:transparent;
+    border:1px solid var(--line);color:var(--soft);font-size:var(--t-small);font-weight:600;
+  }
+  .tool:hover{border-color:var(--line-strong);color:var(--text)}
+  .tool--danger:hover{border-color:var(--accent);color:var(--accent-text)}
   .msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:var(--s2) var(--s6) var(--s3);display:flex;flex-direction:column;gap:var(--s2)}
   .row{display:flex;width:100%;animation:rise .15s ease-out both}
   @keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -259,7 +266,7 @@
     <section class="screen screen--idle" id="s-idle">
       <div class="intro">
         <h1>غريبين.<em>شات واحد.</em></h1>
-        <p class="lede">اضغط ابدأ وهتلاقي نفسك بتتكلم مع حد جديد من أي بلد. من غير حساب ولا بروفايل، والرسايل مش بتتخزن: بتعدي من سيرفر الشات في اللحظة، وبتختفي لما الشات يقفل.</p>
+        <p class="lede">اضغط ابدأ وهتلاقي نفسك بتتكلم مع حد جديد من أي بلد. من غير تسجيل ولا بروفايل، والرسايل مش بتتخزن: بتعدي من سيرفر الشات في اللحظة، وبتختفي لما الشات يقفل. والمحادثة مقفولة على الشخصين اللي اتقابلوا: السيرفر بيرفض أي حد تاني يقراها أو يكتب فيها.</p>
         <button class="cta" id="btn-start">
           ابدأ الشات
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg>
@@ -280,6 +287,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v13H4z"/><path d="M4 7l16 13"/><path d="M9 4h11"/></svg>
           الرسايل مش بتتخزن
         </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg>
+          المحادثة بين اتنين بس
+        </li>
       </ul>
     </section>
 
@@ -296,6 +307,11 @@
 
     <section class="screen screen--chat" id="s-chat" hidden>
       <p class="safety">خليك لطيف، وسيب بياناتك الشخصية لنفسك.</p>
+      <div class="tools" id="chat-tools">
+        <button type="button" class="tool" id="btn-report">بلّغ</button>
+        <button type="button" class="tool tool--danger" id="btn-block">احظر</button>
+        <button type="button" class="tool" id="btn-leave">سيب الشات</button>
+      </div>
       <div class="msgs" id="msgs"><span class="typing" id="typing" hidden>بيكتب…<b><i></i><i></i><i></i></b></span></div>
       <div class="openers" id="openers">
         <p class="label">مش عارف تبدأ منين؟</p>
@@ -344,11 +360,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 // Bump this on every deploy so a browser never runs a cached copy of core.js.
-const BUILD = 'b21';
+const BUILD = 'b22';
 const { makeChat, newSessionId } = await import('./core.js?v=' + BUILD);
 
-// Only a public key is here: there is nothing to protect, because nothing is
-// stored. Pairing is a presence channel and messages are broadcast events.
+// Only a public key is here, and the key is not what protects a room. Every
+// channel is private: the server checks the room's authorization policy against
+// this tab's anonymous id before it delivers or accepts a single event.
 const SUPABASE_URL = "https://llgldtdpofheicedmcxy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_oKMD-toQOhK2SVZ6Pwb7HQ_KGjA4BHp";
 
@@ -580,6 +597,10 @@ const NOTES = {
   gone: () => { $('ended-title').textContent = 'الشات ده خلص'; $('ended-sub').textContent = 'جرب تدور على حد تاني.'; },
   net: () => { $('ended-title').textContent = 'النت قطع'; $('ended-sub').textContent = 'جرب تاني بعد شوية.'; },
   sendfail: () => addSys('الرسالة مبعتتش، جرب تاني.'),
+  selfleft: () => { $('ended-title').textContent = 'سِبت الشات'; $('ended-sub').textContent = 'المحادثة قفلت. الرسايل مش بتتخزن.'; },
+  blocked: () => { $('ended-title').textContent = 'حظرت الشخص ده'; $('ended-sub').textContent = 'المحادثة قفلت، ومش هتقابل الشخص ده تاني في الجلسة دي.'; },
+  roomfail: () => addSys('مش قادر أفتح المحادثة، جرب تاني.'),
+  lobbyfail: () => addSys('النت مش مستقر. جرب تاني.'),
 };
 
 function onNotice(kind) {
@@ -587,32 +608,74 @@ function onNotice(kind) {
   if (fn) fn();
 }
 
+let sbClient = null;
+
+// People this tab has blocked. Kept for the session, in this browser only.
+const BLOCK_KEY = 'ts-blocked';
+function loadBlocked() {
+  try { return new Set(JSON.parse(sessionStorage.getItem(BLOCK_KEY) || '[]')); } catch (e) { return new Set(); }
+}
+const blocked = loadBlocked();
+function saveBlocked() {
+  try { sessionStorage.setItem(BLOCK_KEY, JSON.stringify([...blocked])); } catch (e) {}
+}
+function isBlocked(peer) {
+  if (!peer) return false;
+  if (peer.sid && blocked.has('s:' + peer.sid)) return true;
+  if (peer.u && blocked.has('u:' + peer.u)) return true;
+  return false;
+}
+function rememberBlock(peer) {
+  if (!peer) return;
+  if (peer.sid) blocked.add('s:' + peer.sid);
+  if (peer.u) blocked.add('u:' + peer.u);
+  saveBlocked();
+}
+
 function boot() {
   try {
-    const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
-    chat = makeChat({
-      sb, sid: newSessionId(),
-      getCountry: () => myCountry,
-      onState, onMessage: addBubble, onNotice, onTyping: showTyping,
-      onWaiting: (n) => {
-        waitingNow = typeof n === 'number' ? n : 0;
-        if (waitClockEl && !waitClockEl.hidden) renderWait();
-      },
-    });
-    ready = true;
-    chat.watchOnline((n) => {
-      if (typeof n !== 'number' || n < 1) { liveEl.hidden = true; return; }
-      liveEl.hidden = false;
-      if (n === 1) {
-        liveN.textContent = '';
-        liveLabel.textContent = 'مفيش حد غيرك دلوقتي';
-      } else {
-        liveN.textContent = (n - 1).toLocaleString('ar-EG');
-        liveLabel.textContent = 'غيرك دلوقتي';
-      }
-    });
+    // persistSession keeps the throwaway id across reloads, so a reload does not
+    // spend another anonymous sign-in.
+    const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true } });
+    sbClient = sb;
+    return sb.auth.getSession()
+      .then(({ data }) => {
+        if (data && data.session) return data.session;
+        return sb.auth.signInAnonymously().then(({ data: d, error }) => {
+          if (error) throw error;
+          return d.session;
+        });
+      })
+      .then((session) => {
+        if (!session || !session.access_token) throw new Error('no session');
+        // The private channels are authorized with this token, not with the key.
+        try { sb.realtime.setAuth(session.access_token); } catch (e) {}
+        chat = makeChat({
+          sb, sid: newSessionId(), uid: session.user.id,
+          getCountry: () => myCountry,
+          isBlocked, onBlock: rememberBlock,
+          onState, onMessage: addBubble, onNotice, onTyping: showTyping,
+          onWaiting: (n) => {
+            waitingNow = typeof n === 'number' ? n : 0;
+            if (waitClockEl && !waitClockEl.hidden) renderWait();
+          },
+        });
+        ready = true;
+        chat.watchOnline((n) => {
+          if (typeof n !== 'number' || n < 1) { liveEl.hidden = true; return; }
+          liveEl.hidden = false;
+          if (n === 1) {
+            liveN.textContent = '';
+            liveLabel.textContent = 'مفيش حد غيرك دلوقتي';
+          } else {
+            liveN.textContent = (n - 1).toLocaleString('ar-EG');
+            liveLabel.textContent = 'غيرك دلوقتي';
+          }
+        });
+      })
+      .catch(() => { if (bootErr) bootErr.hidden = false; });
   } catch (e) {
-    waitNote.textContent = 'مش قادر أوصل للسيرفر';
+    if (bootErr) bootErr.hidden = false;
   }
 }
 
@@ -672,6 +735,24 @@ window.addEventListener('online', () => {
     waitNote.hidden = true;
     waitNote.textContent = '';
   }
+});
+
+$('btn-leave').addEventListener('click', () => {
+  if (!guard() || chat.getState() !== 'chatting') return;
+  chat.leave();
+});
+
+$('btn-block').addEventListener('click', () => {
+  if (!guard() || chat.getState() !== 'chatting') return;
+  if (!window.confirm('تحظر الشخص ده؟ المحادثة هتقفل، ومش هتقابله تاني في الجلسة دي.')) return;
+  chat.block();
+});
+
+$('btn-report').addEventListener('click', async () => {
+  if (!guard() || chat.getState() !== 'chatting') return;
+  if (!window.confirm('تبعت بلاغ عن الشخص ده؟ البلاغ بيروح لصاحب الموقع، ومفيش رسايل بتتبعت معاه.')) return;
+  const ok = await chat.report('user-report');
+  addSys(ok ? 'وصلنا البلاغ، شكرًا. تقدر كمان تحظره أو تسيب الشات.' : 'البلاغ مبعتش، جرب تاني.');
 });
 
 $('btn-start').addEventListener('click', begin);

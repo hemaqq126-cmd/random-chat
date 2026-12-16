@@ -4,15 +4,24 @@
 // Nothing is stored anywhere: the lobby is a presence channel and messages are
 // broadcast events. When both people leave, nothing is left behind.
 //
+// Every channel here is PRIVATE. A private channel is refused by the server
+// unless the room's authorization policy lets the caller in, so being on the
+// channel is not enough to read or write a room: the server checks that the
+// caller is one of the two people the room was created for. The client cannot
+// grant itself that: `create_room` writes the two participant ids and refuses
+// a room id that already exists, so a leaked room id is not a way in.
+//
 // Protocol
-//   lobby channel: every waiting user tracks presence with key = session id and
-//   metadata { t, c } where c is the country they picked themselves.
-//   A user may only claim a peer whose session id is larger than its own, so
-//   two users can never claim each other at the same moment.
-//   claim  {from, to, c}   -> "I want to talk to you", c = my declared country
-//   accept {to, rid, from, c} -> "ok, meet me in room <rid>"  (first claim only)
-//   room channel: presence key = session id, messages as broadcast "msg".
-//   bye                    -> "I am leaving"
+// lobby channel: every waiting user tracks presence with key = session id and
+// metadata { t, c, u } where c is the country they picked themselves and u is
+// their anonymous user id.
+// A user may only claim a peer whose session id is larger than its own, so
+// two users can never claim each other at the same moment.
+// claim {from, to, c, u} -> "I want to talk to you", c = my declared country,
+// u = my user id (the accepter needs it to open the room for both of us)
+// accept {to, rid, from, c, u} -> "ok, meet me in room " (first claim only)
+// room channel: presence key = session id, messages as broadcast "msg".
+// bye -> "I am leaving"
 //
 // Matching is first come, first served: whoever is waiting gets matched with
 // whoever else is waiting. The country is carried only so the other side can
@@ -20,8 +29,12 @@
 
 export function makeChat(deps) {
   const {
-    sb, sid,
-    getCountry = () => null,   // detected ISO country code, or null if unknown
+    sb,
+    sid,
+    uid, // this tab's anonymous auth user id; required for private channels
+    getCountry = () => null, // detected ISO country code, or null if unknown
+    isBlocked = () => false, // (peer) -> true when the person blocked them
+    onBlock = () => {},
     onState = () => {},
     onMessage = () => {},
     onNotice = () => {},
@@ -32,11 +45,12 @@ export function makeChat(deps) {
     ghostMs = 7000,
   } = deps;
 
-  let state = 'idle';        // idle | searching | chatting | ended
+  let state = 'idle'; // idle | searching | chatting | ended
   let lobbyCh = null;
   let roomCh = null;
   let roomId = null;
   let partnerSid = null;
+  let partnerUid = null;
   let partnerCountry = null;
   let partnerSeen = false;
   let roomOpenedAt = 0;
@@ -84,7 +98,17 @@ export function makeChat(deps) {
     if (lobbyCh) { try { sb.removeChannel(lobbyCh); } catch (e) {} lobbyCh = null; }
     roomId = null;
     partnerSid = null;
+    partnerUid = null;
     partnerCountry = null;
+  }
+
+  function peerOf(sidKey, meta) {
+    const m = meta || {};
+    return {
+      sid: sidKey,
+      c: typeof m.c === 'string' && m.c ? m.c : null,
+      u: typeof m.u === 'string' && m.u ? m.u : null,
+    };
   }
 
   function waitingPeers() {
@@ -93,20 +117,17 @@ export function makeChat(deps) {
     try { st = lobbyCh.presenceState() || {}; } catch (e) { st = {}; }
     return Object.keys(st)
       .filter((k) => k && k !== sid)
-      .map((k) => {
-        const meta = (st[k] && st[k][0]) || {};
-        return { sid: k, c: typeof meta.c === 'string' && meta.c ? meta.c : null };
-      });
+      .map((k) => peerOf(k, (st[k] && st[k][0]) || {}))
+      .filter((p) => !isBlocked(p));
   }
 
   async function start() {
     teardown();
     const myToken = token;
-    const my = getCountry();
     setState('searching');
 
     const ch = sb.channel('lobby', {
-      config: { presence: { key: sid }, broadcast: { self: false } },
+      config: { private: true, presence: { key: sid }, broadcast: { self: false } },
     });
     lobbyCh = ch;
 
@@ -119,14 +140,15 @@ export function makeChat(deps) {
     });
     ch.on('broadcast', { event: 'claim' }, ({ payload }) => {
       if (token !== myToken || !payload) return;
-      if (payload.to === sid) acceptClaim(payload.from, payload.c, myToken);
+      if (payload.to === sid) acceptClaim(payload.from, payload.c, payload.u, myToken);
     });
     ch.on('broadcast', { event: 'accept' }, ({ payload }) => {
       if (token !== myToken || !payload || state !== 'searching') return;
-      if (payload.to === sid && payload.rid) enterRoom(payload.rid, 'a', payload.from || null, payload.c || null, myToken);
+      if (payload.to === sid && payload.rid) enterRoom(payload.rid, 'a', payload.from || null, payload.c || null, payload.u || null, myToken);
     });
     ch.subscribe((status) => {
-      if (status === 'SUBSCRIBED') { try { ch.track({ t: now() }); } catch (e) {} }
+      if (status === 'SUBSCRIBED') { try { ch.track({ t: now(), u: uid, c: getCountry() }); } catch (e) {} }
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { onNotice('lobbyfail'); }
     });
 
     // Keep looking while we wait: a smaller session id may arrive after us,
@@ -135,7 +157,6 @@ export function makeChat(deps) {
       if (token !== myToken || state !== 'searching') { clearInterval(pollId); pollId = null; return; }
       tryClaim(myToken);
     }, pollMs);
-
   }
 
   function tryClaim(myToken) {
@@ -143,37 +164,49 @@ export function makeChat(deps) {
     if (claimInFlight) return;
     const my = getCountry();
     const t = now();
-    const cands = waitingPeers().filter((p) => p.sid > sid && (claimMute.get(p.sid) || 0) < t);   // deterministic tie-break
+    const cands = waitingPeers().filter((p) => p.sid > sid && (claimMute.get(p.sid) || 0) < t); // deterministic tie-break
     if (!cands.length) return;
     const target = cands[Math.floor(Math.random() * cands.length)];
     claimInFlight = target.sid;
     try {
-      lobbyCh.send({ type: 'broadcast', event: 'claim', payload: { from: sid, to: target.sid, c: my } });
+      lobbyCh.send({ type: 'broadcast', event: 'claim', payload: { from: sid, to: target.sid, c: my, u: uid } });
     } catch (e) {}
     addTimer(() => {
-      if (claimInFlight !== target.sid) return;   // answered, we are already in a room
+      if (claimInFlight !== target.sid) return; // answered, we are already in a room
       claimInFlight = null;
-      claimMute.set(target.sid, now() + 20000);   // no answer: do not claim it again for 20s
+      claimMute.set(target.sid, now() + 20000); // no answer: do not claim it again for 20s
       for (const [k, until] of claimMute) if (until < now()) claimMute.delete(k);
     }, claimWaitMs);
   }
 
-  function acceptClaim(fromSid, fromCountry, myToken) {
+  // The accepter opens the room on the server for exactly these two people
+  // before it tells anyone the room exists. If the server refuses, no accept
+  // goes out, so a room nobody is allowed into is never announced.
+  async function acceptClaim(fromSid, fromCountry, fromUid, myToken) {
     if (state !== 'searching' || accepted || !fromSid || fromSid === sid) return;
-    const my = getCountry();
-    const theirs = fromCountry || null;
+    if (isBlocked({ sid: fromSid, u: fromUid })) return;
+    if (!fromUid) return; // no way to authorize the other side; ignore
     accepted = true;
+    const my = getCountry();
     const rid = newId(22);
+    let ok = false;
     try {
-      lobbyCh.send({ type: 'broadcast', event: 'accept', payload: { to: fromSid, rid, from: sid, c: my } });
+      const { error } = await sb.rpc('create_room', { p_rid: rid, p_partner: fromUid });
+      ok = !error;
+    } catch (e) { ok = false; }
+    if (token !== myToken || state !== 'searching') return;
+    if (!ok) { accepted = false; onNotice('roomfail'); return; }
+    try {
+      lobbyCh.send({ type: 'broadcast', event: 'accept', payload: { to: fromSid, rid, from: sid, c: my, u: uid } });
     } catch (e) {}
-    enterRoom(rid, 'b', fromSid, theirs, myToken);
+    enterRoom(rid, 'b', fromSid, fromCountry || null, fromUid, myToken);
   }
 
-  function enterRoom(rid, mySide, partner, theirCountry, myToken) {
+  function enterRoom(rid, mySide, partner, theirCountry, theirUid, myToken) {
     if (token !== myToken) return;
     roomId = rid;
     partnerSid = partner;
+    partnerUid = theirUid || null;
     partnerCountry = theirCountry || null;
     partnerSeen = false;
     roomOpenedAt = now();
@@ -182,14 +215,14 @@ export function makeChat(deps) {
     if (lobbyCh) { try { sb.removeChannel(lobbyCh); } catch (e) {} lobbyCh = null; }
 
     const ch = sb.channel('room:' + rid, {
-      config: { presence: { key: sid }, broadcast: { self: false } },
+      config: { private: true, presence: { key: sid }, broadcast: { self: false } },
     });
     roomCh = ch;
 
     ch.on('broadcast', { event: 'msg' }, ({ payload }) => {
       if (!payload || typeof payload.t !== 'string') return;
       msgCount++;
-      partnerSeen = true;   // a message proves they are there, even if presence is slow
+      partnerSeen = true; // a message proves they are there, even if presence is slow
       const ts = typeof payload.ts === 'number' ? payload.ts : now();
       onMessage({ mine: false, text: payload.t, ts });
     });
@@ -206,7 +239,12 @@ export function makeChat(deps) {
       else if (partnerSeen && state === 'chatting' && now() - roomOpenedAt > 1200) endChat('left');
     });
     ch.subscribe((status) => {
-      if (status === 'SUBSCRIBED') { try { ch.track({ t: now() }); } catch (e) {} }
+      if (status === 'SUBSCRIBED') { try { ch.track({ t: now(), u: uid }); } catch (e) {} }
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        // The server refused the room: say so instead of sitting in a dead
+        // conversation that looks alive.
+        if (token === myToken && state === 'chatting') endChat('net');
+      }
     });
 
     setState('chatting');
@@ -264,6 +302,36 @@ export function makeChat(deps) {
     setState('idle');
   }
 
+  // Leave on purpose: the other side is told, and this tab goes to the end
+  // screen rather than back into the search.
+  function leave() {
+    if (state !== 'chatting') return;
+    endChat('selfleft');
+  }
+
+  // Block: leave, and remember the person so matching never picks them again
+  // for this session. The other side only sees an ordinary "they left"; it is
+  // not told it was blocked, which is what keeps blocking from turning into a
+  // reason to come back at the person who blocked.
+  function block() {
+    if (state !== 'chatting') return;
+    const peer = { sid: partnerSid, u: partnerUid };
+    try { onBlock(peer); } catch (e) {}
+    endChat('blocked');
+  }
+
+  // Report: a flag with a reason and the room it happened in. No message text
+  // is sent and nothing is stored about the conversation itself.
+  async function report(reason) {
+    if (!roomId) return false;
+    try {
+      const { error } = await sb.from('reports').insert({ room_id: roomId, reason: String(reason || 'report').slice(0, 300) });
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // A passive presence channel used only to count how many people have the
   // page open right now. It never takes part in matching.
   // The counter counts open pages, not ever-opened pages: every page re-announces
@@ -277,7 +345,7 @@ export function makeChat(deps) {
     let ch = null;
     let beat = null;
     try {
-      ch = sb.channel('site', { config: { presence: { key: sid } } });
+      ch = sb.channel('site', { config: { private: true, presence: { key: sid } } });
       const announce = () => { try { ch.track({ t: now() }); } catch (e) {} };
       ch.on('presence', { event: 'sync' }, () => {
         let st = {};
@@ -293,9 +361,11 @@ export function makeChat(deps) {
       });
       // Leaving cleanly should remove the entry at once instead of leaving the
       // server to notice later: a closed page should stop counting immediately.
-      window.addEventListener('pagehide', () => {
-        try { ch.untrack(); } catch (e) {}
-      });
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pagehide', () => {
+          try { ch.untrack(); } catch (e) {}
+        });
+      }
     } catch (e) {}
     return () => {
       if (beat) { clearInterval(beat); beat = null; }
@@ -304,10 +374,11 @@ export function makeChat(deps) {
   }
 
   return {
-    start, send, stop, endChat, watchOnline, notifyTyping,
+    start, send, stop, endChat, leave, block, report, watchOnline, notifyTyping,
     getState: () => state,
     getRoom: () => roomId,
     getPartner: () => partnerSid,
+    getPartnerUid: () => partnerUid,
     getPartnerCountry: () => partnerCountry,
   };
 }

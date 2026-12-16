@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <title>twostanger — غريبين. شات واحد.</title>
 <meta name="description" content="اضغط ابدأ وهتلاقيك بتتكلم مع حد جديد. من غير حساب ولا بروفايل، والرسايل مش بتتخزن." />
-<meta name="theme-color" content="#12100e" />
+<meta name="theme-color" content="#12100e" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbf6ee" media="(prefers-color-scheme: light)" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -23,6 +24,44 @@
     --accent-ink:#1b1206;
     --mine:#eab54b;
     --theirs:#241f1a;
+    --accent-text:#f5b93b;
+    --accent-hover:#ffc94f;
+    --line-strong:#453b31;
+    --input-bg:#100e0c;
+    --input-bg-focus:#141110;
+    --placeholder:#8f857a;
+    --safety-bg:rgba(26,23,20,.5);
+    --live-ink:#8fe3b4;
+    --live-bg:rgba(53,208,127,.1);
+    --live-line:rgba(53,208,127,.25);
+    --live-dot:#35d07f;
+  }
+  /* Light follows the phone's setting, same warm palette turned up. */
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#fbf6ee;
+      --surface:#fffaf2;
+      --surface-2:#f2e8d9;
+      --line:#e3d7c4;
+      --text:#231d16;
+      --muted:#6a5f53;
+      --soft:#4a4138;
+      --accent:#e8a52b;
+      --accent-ink:#241a06;
+      --mine:#f6c65a;
+      --theirs:#f1e6d6;
+      --accent-text:#8a5a00;
+      --accent-hover:#f2b13a;
+      --line-strong:#cbb9a1;
+      --input-bg:#fffdf8;
+      --input-bg-focus:#fff;
+      --placeholder:#756a5c;
+      --safety-bg:rgba(242,232,217,.6);
+      --live-ink:#0c7a45;
+      --live-bg:rgba(12,122,69,.09);
+      --live-line:rgba(12,122,69,.25);
+      --live-dot:#12a05a;
+    }
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
@@ -38,15 +77,15 @@
     position:sticky;top:0;z-index:3;background:var(--bg);
   }
   .mark{font-weight:800;font-size:17px;letter-spacing:.2px}
-  .mark b{color:var(--accent)}
+  .mark b{color:var(--accent-text)}
   .spacer{flex:1}
   .live{
     display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
-    background:rgba(53,208,127,.1);border:1px solid rgba(53,208,127,.25);
-    font-size:12.5px;font-weight:600;color:#8fe3b4;line-height:1;
+    background:var(--live-bg);border:1px solid var(--live-line);
+    font-size:12.5px;font-weight:600;color:var(--live-ink);line-height:1;
   }
   .live[hidden]{display:none}
-  .live i{width:7px;height:7px;border-radius:50%;background:#35d07f;box-shadow:0 0 0 3px rgba(53,208,127,.16)}
+  .live i{width:7px;height:7px;border-radius:50%;background:var(--live-dot);box-shadow:0 0 0 3px var(--live-bg)}
 
   main{flex:1;display:flex;flex-direction:column;min-height:0}
   .screen{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:8px 22px 26px}
@@ -55,7 +94,7 @@
   .idle-main{display:flex;flex-direction:column;gap:clamp(18px,3.2vh,30px);align-items:stretch}
 
   h1{margin:0;font-size:clamp(34px,10.5vw,42px);line-height:1.16;font-weight:800;letter-spacing:-.5px}
-  h1 em{display:block;font-style:normal;color:var(--accent)}
+  h1 em{display:block;font-style:normal;color:var(--accent-text)}
   .lede{margin:0;color:var(--soft);font-size:16.5px;line-height:1.8;max-width:29ch}
   .legal{margin:0;color:var(--muted);font-size:12.5px;line-height:1.7}
 
@@ -67,7 +106,7 @@
     color:var(--accent-ink);background:var(--accent);
     box-shadow:0 10px 26px rgba(245,185,59,.16);
   }
-  .cta:hover{background:#ffc94f}
+  .cta:hover{background:var(--accent-hover)}
   .cta svg{width:20px;height:20px}
   .ghost{
     min-height:46px;padding:0 18px;border-radius:14px;font-size:15px;font-weight:600;
@@ -88,7 +127,7 @@
     .feats li{font-size:14px}
   }
   .feats li{display:flex;align-items:center;gap:11px;color:var(--soft);font-size:14.5px}
-  .feats svg{width:19px;height:19px;flex:0 0 19px;color:var(--accent);opacity:.9}
+  .feats svg{width:19px;height:19px;flex:0 0 19px;color:var(--accent-text);opacity:.9}
 
   .pulse{display:flex;gap:10px;align-items:center;justify-content:center;height:40px}
   .pulse i{width:11px;height:11px;border-radius:50%;background:var(--accent);opacity:.3;animation:bounce 1.25s ease-in-out infinite}
@@ -112,6 +151,7 @@
     font-size:14px;font-weight:700;color:var(--text);
   }
   .pill .flag{font-size:15px;line-height:1}
+  .pill .emoji{font-size:15px;line-height:1}
   .typing{
     margin-inline-start:auto;color:var(--muted);font-size:12.5px;
     display:inline-flex;align-items:center;gap:5px;
@@ -124,13 +164,13 @@
   @keyframes tdot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
   .safety{
     padding:8px 16px 9px;text-align:center;color:var(--muted);font-size:12.5px;
-    border-bottom:1px solid rgba(46,40,35,.7);background:rgba(26,23,20,.5);
+    border-bottom:1px solid var(--line);background:var(--safety-bg);
   }
   .msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px 8px;display:flex;flex-direction:column;gap:9px}
   .row{display:flex;width:100%;animation:rise .15s ease-out both}
   @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion: reduce){
-    .row,.pulse i,.typing b i{animation:none!important}
+    .row,.pulse i,.typing b i,.send.pop{animation:none!important}
     *{transition:none!important}
   }
   .row.mine{justify-content:flex-start}
@@ -151,7 +191,7 @@
     padding:9px 14px;border-radius:999px;background:transparent;border:1px solid var(--line);
     color:var(--soft);font-size:13.5px;font-weight:600;line-height:1.4;
   }
-  .chip:hover{border-color:#453b31;color:var(--text)}
+  .chip:hover{border-color:var(--line-strong);color:var(--text)}
 
   .composer{
     display:flex;align-items:center;gap:8px;width:100%;
@@ -160,22 +200,24 @@
   }
   .composer input{
     flex:1;min-width:0;min-height:48px;font-family:inherit;font-size:16px;
-    color:var(--text);background:#100e0c;border:1px solid var(--line);
+    color:var(--text);background:var(--input-bg);border:1px solid var(--line);
     border-radius:14px;padding:0 15px;outline:none;
   }
-  .composer input:focus{border-color:#4a3f33;background:#141110}
-  .composer input::placeholder{color:#7d7368}
+  .composer input:focus{border-color:var(--line-strong);background:var(--input-bg-focus)}
+  .composer input::placeholder{color:var(--placeholder)}
   .skip{
     min-height:48px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:700;
     background:transparent;border:1px solid var(--line);color:var(--soft);
   }
-  .skip:hover{border-color:#4a3f33;color:var(--text)}
+  .skip:hover{border-color:var(--line-strong);color:var(--text)}
   .send{
     width:50px;min-width:50px;min-height:48px;border-radius:14px;
     display:inline-flex;align-items:center;justify-content:center;
     background:var(--accent);color:var(--accent-ink);
   }
   .send svg{width:20px;height:20px}
+  .send.pop{animation:pop .22s ease}
+  @keyframes pop{0%{transform:scale(1)}38%{transform:scale(.88)}100%{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -218,7 +260,7 @@
     <section class="screen wait" id="s-wait" hidden>
       <div class="pulse" aria-hidden="true"><i></i><i></i><i></i></div>
       <h2>بندور على حد…</h2>
-      <p class="hint" id="wait-note">بندور على حد زيك…</p>
+      <p class="hint" id="wait-note">بندور على حد…</p>
       <p class="hint" id="wait-extra" hidden>ممكن نطول شوية. استنى أو اطلع براحتك.</p>
       <button class="ghost" id="btn-cancel">إلغاء</button>
     </section>
@@ -226,7 +268,7 @@
     <section class="screen chat" id="s-chat" hidden>
       <div class="chatbar">
         <span class="who">بتتكلم مع</span>
-        <span class="pill"><span class="flag" id="p-flag"></span><span id="p-country">غريب</span></span>
+        <span class="pill"><span class="emoji" id="p-emoji" aria-hidden="true"></span><span class="flag" id="p-flag"></span><span id="p-country">غريب</span></span>
         <span class="typing" id="typing" hidden>بيكتب…<b><i></i><i></i><i></i></b></span>
       </div>
       <div class="safety">خليك لطيف، وسيب بياناتك الشخصية لنفسك.</div>
@@ -266,7 +308,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 // Bump this on every deploy so a browser never runs a cached copy of core.js.
-const BUILD = 'b8';
+const BUILD = 'b10';
 const { makeChat, newSessionId } = await import('./core.js?v=' + BUILD);
 
 // Only a public key is here: there is nothing to protect, because nothing is
@@ -294,6 +336,18 @@ const typingEl = $('typing');
 const openersEl = $('openers');
 const pFlag = $('p-flag');
 const pCountry = $('p-country');
+const pEmoji = $('p-emoji');
+
+// One fixed emoji per partner, from their session id, so the same stranger
+// keeps the same face for the whole chat. Nothing is stored: the id is only
+// what the two sides already exchange to find each other.
+const PARTNER_EMOJI = ['🦊','🐼','🐧','🐨','🦉','🐙','🐢','🐝','🦋','🐳','🌵','🍊','🌙','⚡','🎈','🍀'];
+function emojiFor(sid) {
+  const s = String(sid || '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return PARTNER_EMOJI[h % PARTNER_EMOJI.length];
+}
 
 let myCountry = null;
 let detectionDone = false;
@@ -383,19 +437,16 @@ function addSys(text) {
   msgsEl.scrollTop = msgsEl.scrollHeight;
 }
 
-const WAIT_LINES = ['بندور على حد زيك…', 'لسه شوية…', 'أول ما حد يبقى فاضي هنوصلك بيه.'];
+const WAIT_LINES = ['بندور على حد…', 'لسه شوية…', 'أول ما حد يبقى فاضي هنوصلك بيه.'];
 let waitTick = null;
 let waitExtraTimer = null;
-let widened = false;
 
 function beginWaitUI() {
   endWaitUI();
-  widened = false;
   let i = 0;
   waitNote.textContent = WAIT_LINES[0];
   waitExtra.hidden = true;
   waitTick = setInterval(() => {
-    if (widened) return;
     i = (i + 1) % WAIT_LINES.length;
     waitNote.textContent = WAIT_LINES[i];
   }, 3000);
@@ -423,8 +474,24 @@ function hideTyping() {
 function setPartner() {
   const c = chat && chat.getPartnerCountry ? chat.getPartnerCountry() : null;
   const label = countryLabel(c);
+  const sid = chat && chat.getPartner ? chat.getPartner() : null;
+  pEmoji.textContent = sid ? emojiFor(sid) : '';
   pFlag.textContent = flagOf(c);
   pCountry.textContent = label || 'غريب';
+}
+
+// Send press: the button dips, and the phone gives one short tap. Both are
+// best effort: a browser that refuses vibration just skips it.
+function tapFeedback() {
+  const b = $('btn-send');
+  if (b) {
+    b.classList.remove('pop');
+    void b.offsetWidth;
+    b.classList.add('pop');
+  }
+  try {
+    if (navigator.vibrate) navigator.vibrate(12);
+  } catch (e) {}
 }
 
 function onState(s) {
@@ -447,10 +514,6 @@ const NOTES = {
   gone: () => { $('ended-title').textContent = 'الشات ده خلص'; $('ended-sub').textContent = 'جرب تدور على حد تاني.'; },
   net: () => { $('ended-title').textContent = 'النت قطع'; $('ended-sub').textContent = 'جرب تاني بعد شوية.'; },
   sendfail: () => addSys('الرسالة مبعتتش، جرب تاني.'),
-  widened: () => {
-    widened = true;
-    waitNote.textContent = 'مفيش حد من نفس البلد دلوقتي، بندور على أي حد.';
-  },
 };
 
 function onNotice(kind) {
@@ -504,7 +567,7 @@ $('chips').addEventListener('click', (ev) => {
 async function sendNow(text) {
   if (!guard() || !text) return;
   const ok = await chat.send(text);
-  if (ok) addBubble({ mine: true, text, ts: Date.now() });
+  if (ok) { tapFeedback(); addBubble({ mine: true, text, ts: Date.now() }); }
 }
 
 $('games').addEventListener('click', (ev) => {
@@ -523,7 +586,7 @@ $('sendform').addEventListener('submit', async (ev) => {
   const v = inputEl.value;
   inputEl.value = '';
   const ok = await chat.send(v);
-  if (ok) addBubble({ mine: true, text: v.trim(), ts: Date.now() });
+  if (ok) { tapFeedback(); addBubble({ mine: true, text: v.trim(), ts: Date.now() }); }
   else inputEl.value = v;
 });
 

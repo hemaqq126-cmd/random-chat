@@ -88,7 +88,9 @@
   }
   .mark{font-size:var(--t-body);font-weight:800;letter-spacing:.2px}
   .mark b{color:var(--accent-text)}
-  .person{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--t-body);font-weight:700;min-width:0}
+  .person{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--t-body);font-weight:700;min-width:0;white-space:nowrap}
+  .person[hidden]{display:none}
+  .mark[hidden]{display:none}
   .person-emoji{font-size:13px;opacity:.7;line-height:1}
   .person-flag{font-size:14px;line-height:1}
   .grow{flex:1}
@@ -316,7 +318,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 // Bump this on every deploy so a browser never runs a cached copy of core.js.
-const BUILD = 'b15';
+const BUILD = 'b16';
 const { makeChat, newSessionId } = await import('./core.js?v=' + BUILD);
 
 // Only a public key is here: there is nothing to protect, because nothing is

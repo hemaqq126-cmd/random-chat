@@ -260,7 +260,7 @@
     <section class="screen wait" id="s-wait" hidden>
       <div class="pulse" aria-hidden="true"><i></i><i></i><i></i></div>
       <h2>بندور على حد…</h2>
-      <p class="hint" id="wait-note">بندور على حد…</p>
+      <p class="hint" id="wait-note">بنشوف مين فاضي دلوقتي…</p>
       <p class="hint" id="wait-extra" hidden>ممكن نطول شوية. استنى أو اطلع براحتك.</p>
       <button class="ghost" id="btn-cancel">إلغاء</button>
     </section>
@@ -308,7 +308,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 // Bump this on every deploy so a browser never runs a cached copy of core.js.
-const BUILD = 'b10';
+const BUILD = 'b11';
 const { makeChat, newSessionId } = await import('./core.js?v=' + BUILD);
 
 // Only a public key is here: there is nothing to protect, because nothing is
@@ -437,7 +437,7 @@ function addSys(text) {
   msgsEl.scrollTop = msgsEl.scrollHeight;
 }
 
-const WAIT_LINES = ['بندور على حد…', 'لسه شوية…', 'أول ما حد يبقى فاضي هنوصلك بيه.'];
+const WAIT_LINES = ['بنشوف مين فاضي دلوقتي…', 'لسه شوية…', 'أول ما حد يبقى فاضي هنوصلك بيه.'];
 let waitTick = null;
 let waitExtraTimer = null;
 
